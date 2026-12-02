@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="DaftarGo">
+  <rect width="64" height="64" rx="15" fill="#14213D"/>
+  <rect x="15" y="12" width="30" height="40" rx="4" fill="#FFFFFF"/>
+  <rect x="15" y="12" width="7" height="40" rx="3" fill="#E9EDF5"/>
+  <circle cx="18.5" cy="20" r="1.4" fill="#14213D"/><circle cx="18.5" cy="32" r="1.4" fill="#14213D"/><circle cx="18.5" cy="44" r="1.4" fill="#14213D"/>
+  <rect x="27" y="20" width="14" height="3" rx="1.5" fill="#C7CFDF"/>
+  <rect x="27" y="27" width="10" height="3" rx="1.5" fill="#C7CFDF"/>
+  <path d="M33 38h14.5l-5-5.2 2.2-2.1 9.6 9.8-9.6 9.8-2.2-2.1 5-5.2H33z" fill="#F5A623"/>
+</svg>

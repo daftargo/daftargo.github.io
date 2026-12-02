@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DaftarGo — Supplier price list to Shopify CSV</title>
+<meta name="description" content="Turn any supplier Excel or CSV price list, Arabic or English, into a clean Shopify or WooCommerce product import file. Runs in your browser. Risky rows are held, never guessed.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="#top"><img src="logo.svg" alt=""><span>DaftarGo</span></a>
+  <nav><a class="hide-s" href="#how" data-i="nav_how"></a><a class="hide-s" href="#help" data-i="nav_help"></a><a class="hide-s" href="#faq" data-i="nav_faq"></a><button class="lang" id="langBtn"></button></nav>
+</div></header>
+
+<main class="wrap" id="top">
+  <div class="hero">
+    <h1 data-i="h1"></h1>
+    <p class="sub" data-i="sub"></p>
+    <div class="pills"><span class="pill" data-i="p1"></span><span class="pill" data-i="p2"></span><span class="pill" data-i="p3"></span><span class="pill" data-i="p4"></span></div>
+  </div>
+
+  <section class="step" id="s1">
+    <label class="drop" id="drop" for="file">
+      <strong data-i="drop1"></strong><small data-i="drop2"></small>
+      <input id="file" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" class="hidden">
+    </label>
+    <div class="samples"><span data-i="trysample"></span> <button data-sample="ar" data-i="sample_ar"></button>·<button data-sample="en" data-i="sample_en"></button></div>
+    <div id="err" class="err hidden"></div>
+  </section>
+
+  <div id="work" class="hidden">
+    <section class="step card" id="s2">
+      <h2><span class="stepno">1</span><span data-i="s2t"></span></h2>
+      <p class="hint" data-i="s2h"></p>
+      <div class="row" style="margin-bottom:12px">
+        <label><span data-i="sheet"></span> <select id="sheetSel"></select></label>
+        <label><span data-i="hdrrow"></span> <input type="number" id="hdrRow" min="1" style="width:80px"></label>
+      </div>
+      <div class="maprow" id="mapgrid"></div>
+      <h3 style="margin:20px 0 8px;font-size:16px" data-i="preview"></h3>
+      <div class="scroll"><table id="prev"></table></div>
+    </section>
+
+    <section class="step card" id="s3">
+      <h2><span class="stepno">2</span><span data-i="s3t"></span></h2>
+      <p class="hint" data-i="s3h"></p>
+      <div class="grid2">
+        <div><label data-i="o_status"></label><select id="o_status"><option value="draft" data-i="draft"></option><option value="active" data-i="active"></option></select><div class="note" data-i="o_status_n"></div></div>
+        <div><label data-i="o_mode"></label><select id="o_mode"><option value="file" data-i="mode_file"></option><option value="cost" data-i="mode_cost"></option></select><div class="note" data-i="o_mode_n"></div></div>
+        <div><label data-i="o_markup"></label><input type="number" id="o_markup" value="0" step="0.5" min="0"><div class="note" data-i="o_markup_n"></div></div>
+        <div><label data-i="o_fixed"></label><input type="number" id="o_fixed" value="0" step="1" min="0"></div>
+        <div><label data-i="o_round"></label><select id="o_round"><option value="none" data-i="r_none"></option><option value="int" data-i="r_int"></option><option value="x5" data-i="r_x5"></option><option value="x10" data-i="r_x10"></option><option value="x99" data-i="r_x99"></option></select></div>
+        <div><label data-i="o_fx"></label><input type="number" id="o_fx" value="1" step="0.0001" min="0"><div class="note" data-i="o_fx_n"></div></div>
+        <div><label data-i="o_vendor"></label><input type="text" id="o_vendor" placeholder=""><div class="note" data-i="o_vendor_n"></div></div>
+        <div><label data-i="o_instock"></label><input type="number" id="o_instock" value="1" min="0"><div class="note" data-i="o_instock_n"></div></div>
+        <div><label data-i="o_wunit"></label><select id="o_wunit"><option value="kg">kg</option><option value="g">g</option></select></div>
+      </div>
+    </section>
+
+    <section class="step card" id="s4">
+      <h2><span class="stepno">3</span><span data-i="s4t"></span></h2>
+      <div class="stats" id="stats"></div>
+      <div class="tabs"><button data-tab="prod" class="on" data-i="tab_prod"></button><button data-tab="held" data-i="tab_held"></button><button data-tab="check" data-i="tab_check"></button></div>
+      <div class="scroll"><table id="out"></table></div>
+      <div class="dl">
+        <button class="btn amber" id="dlShop" data-i="dl_shop"></button>
+        <button class="btn" id="dlWoo" data-i="dl_woo"></button>
+        <button class="btn ghost" id="dlRev" data-i="dl_rev"></button>
+      </div>
+      <p class="hint" style="margin-top:14px" data-i="dl_note"></p>
+    </section>
+  </div>
+
+  <section id="how" class="features">
+    <div class="card"><h3 data-i="f1t"></h3><p data-i="f1p"></p></div>
+    <div class="card"><h3 data-i="f2t"></h3><p data-i="f2p"></p></div>
+    <div class="card"><h3 data-i="f3t"></h3><p data-i="f3p"></p></div>
+    <div class="card"><h3 data-i="f4t"></h3><p data-i="f4p"></p></div>
+    <div class="card"><h3 data-i="f5t"></h3><p data-i="f5p"></p></div>
+    <div class="card"><h3 data-i="f6t"></h3><p data-i="f6p"></p></div>
+  </section>
+
+  <section id="help" class="card help">
+    <h2 data-i="help_t"></h2>
+    <ol id="helpList"></ol>
+    <h3 data-i="import_t"></h3>
+    <ol id="importList"></ol>
+  </section>
+
+  <section id="faq" style="margin-top:28px"><h2 data-i="faq_t"></h2><div id="faqList"></div></section>
+  <footer><span data-i="foot1"></span><br><span data-i="foot2"></span></footer>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
