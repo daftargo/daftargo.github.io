@@ -110,8 +110,6 @@ function saveTemplate() {
     st.tplApplied = true;
   } catch { /* storage may be blocked */ }
 }
-$('#tplClear').onclick = () => { lsDel(sig()); st.tplApplied = false; renderTplNote(); };
-
 function renderTplNote() {
   const el = $('#tplNote');
   el.innerHTML = st.tplApplied
