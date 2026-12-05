@@ -18,7 +18,7 @@
   <div class="hero">
     <h1 data-i="h1"></h1>
     <p class="sub" data-i="sub"></p>
-    <div class="pills"><span class="pill" data-i="p1"></span><span class="pill" data-i="p2"></span><span class="pill" data-i="p3"></span><span class="pill" data-i="p4"></span></div>
+    <div class="pills"><span class="pill" data-i="p1"></span><span class="pill" data-i="p2"></span><span class="pill" data-i="p3"></span><span class="pill" data-i="p4"></span><span class="pill" data-i="p5"></span></div>
   </div>
 
   <section class="step" id="s1">
@@ -29,7 +29,7 @@
     <p class="hint" id="modeHint"></p>
     <label class="drop" id="drop" for="file">
       <strong data-i="drop1"></strong><small data-i="drop2"></small>
-      <input id="file" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" class="hidden">
+      <input id="file" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt,.pdf" class="hidden">
     </label>
     <div class="samples"><span data-i="trysample"></span> <button data-sample="ar" data-i="sample_ar"></button>·<button data-sample="en" data-i="sample_en"></button></div>
     <div id="err" class="err hidden"></div>
@@ -37,7 +37,7 @@
       <h3 data-i="u_store_t"></h3>
       <p class="hint" data-i="u_store_h"></p>
       <label class="drop small" id="dropStore" for="fileStore"><strong data-i="u_drop"></strong><small data-i="u_drop2"></small>
-        <input id="fileStore" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" class="hidden">
+        <input id="fileStore" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt,.pdf" class="hidden">
       </label>
       <div class="samples"><span data-i="u_trysample"></span> <button type="button" id="storeSample" data-i="u_sample_store"></button></div>
       <div id="storeInfo" class="note"></div>
@@ -54,6 +54,7 @@
       </div>
       <div class="maprow" id="mapgrid"></div>
       <div id="tplNote" class="note"></div>
+      <div id="srcNote" class="note"></div>
       <h3 style="margin:20px 0 8px;font-size:16px" data-i="preview"></h3>
       <div class="scroll"><table id="prev"></table></div>
     </section>
