@@ -22,12 +22,26 @@
   </div>
 
   <section class="step" id="s1">
+    <div class="modes" id="modes">
+      <button type="button" class="mode on" data-mode="new" data-i="mode_new"></button>
+      <button type="button" class="mode" data-mode="update" data-i="mode_update"></button>
+    </div>
+    <p class="hint" id="modeHint"></p>
     <label class="drop" id="drop" for="file">
       <strong data-i="drop1"></strong><small data-i="drop2"></small>
       <input id="file" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" class="hidden">
     </label>
     <div class="samples"><span data-i="trysample"></span> <button data-sample="ar" data-i="sample_ar"></button>·<button data-sample="en" data-i="sample_en"></button></div>
     <div id="err" class="err hidden"></div>
+    <div id="s2b" class="subcard hidden">
+      <h3 data-i="u_store_t"></h3>
+      <p class="hint" data-i="u_store_h"></p>
+      <label class="drop small" id="dropStore" for="fileStore"><strong data-i="u_drop"></strong><small data-i="u_drop2"></small>
+        <input id="fileStore" type="file" accept=".csv,.xlsx,.xls,.tsv,.txt" class="hidden">
+      </label>
+      <div class="samples"><span data-i="u_trysample"></span> <button type="button" id="storeSample" data-i="u_sample_store"></button></div>
+      <div id="storeInfo" class="note"></div>
+    </div>
   </section>
 
   <div id="work" class="hidden">
@@ -39,6 +53,7 @@
         <label><span data-i="hdrrow"></span> <input type="number" id="hdrRow" min="1" style="width:80px"></label>
       </div>
       <div class="maprow" id="mapgrid"></div>
+      <div id="tplNote" class="note"></div>
       <h3 style="margin:20px 0 8px;font-size:16px" data-i="preview"></h3>
       <div class="scroll"><table id="prev"></table></div>
     </section>
@@ -57,6 +72,10 @@
         <div><label data-i="o_instock"></label><input type="number" id="o_instock" value="1" min="0"><div class="note" data-i="o_instock_n"></div></div>
         <div><label data-i="o_wunit"></label><select id="o_wunit"><option value="kg">kg</option><option value="g">g</option></select></div>
       </div>
+      <div id="updOpts" class="grid2 hidden" style="margin-top:14px">
+        <div><label data-i="u_maxchange"></label><input type="number" id="u_maxchange" value="50" min="0" step="5"><div class="note" data-i="u_maxchange_n"></div></div>
+        <div><label data-i="u_updstock"></label><select id="u_updstock"><option value="0" data-i="u_no"></option><option value="1" data-i="u_yes"></option></select><div class="note" data-i="u_updstock_n"></div></div>
+      </div>
     </section>
 
     <section class="step card" id="s4">
@@ -69,7 +88,7 @@
         <button class="btn" id="dlWoo" data-i="dl_woo"></button>
         <button class="btn ghost" id="dlRev" data-i="dl_rev"></button>
       </div>
-      <p class="hint" style="margin-top:14px" data-i="dl_note"></p>
+      <p class="hint" style="margin-top:14px" id="dlNote" data-i="dl_note"></p>
     </section>
   </div>
 
