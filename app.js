@@ -239,14 +239,16 @@ function recomputeUpdate() {
 // the same reasons repeat: show them grouped with counts so the merchant knows what to fix first
 function heldReasons(list) {
   if (!list || !list.length) return '';
-  const counts = new Map();
+  const counts = new Map(); // normalised key -> { text: first reason seen, n: count }
   for (const i of list) for (const r of i.holds) {
-    const key = String(r).replace(/[:：].*$/, '').replace(/\d+(\.\d+)?/g, 'N').trim();
-    counts.set(key, (counts.get(key) || 0) + 1);
+    const text = String(r).trim();
+    const key = text.replace(/[:：].*$/, '').replace(/\d+(\.\d+)?/g, 'N');
+    const hit = counts.get(key);
+    if (hit) hit.n++; else counts.set(key, { text, n: 1 });
   }
-  const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4);
+  const top = [...counts.values()].sort((a, b) => b.n - a.n).slice(0, 4);
   return `<div class="reasons"><b>${esc(t('why_held'))}</b> ` +
-    top.map(([r, n]) => `<span class="tag hold">${esc(r)} × ${n}</span>`).join(' ') + '</div>';
+    top.map((r) => `<span class="tag hold">${esc(r.text)}${r.n > 1 ? ' × ' + r.n : ''}</span>`).join(' ') + '</div>';
 }
 
 function renderOut() {
