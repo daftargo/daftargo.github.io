@@ -532,3 +532,170 @@ export function run(XLSX, bytes, filename, opts = {}, overrides = {}) {
   const result = convert({ rows: sheet.rows, headerRow }, map, opts);
   return { file, sheet: sheet.name, headerRow, headers: sheet.rows[headerRow] || [], map, result };
 }
+
+// ---------- Update mode: match a supplier price list to products already in the store ----------
+// Same rule as the new-products path: never guess. A SKU we cannot match, a price we cannot read,
+// or a jump bigger than the user allows is held with its reason and kept out of the file.
+
+const STORE_SYN = {
+  sku: ['variant sku', 'sku', 'product code', 'code', 'item code', 'رمز المنتج', 'كود المنتج', 'كود', 'الكود', 'رمز'],
+  handle: ['handle', 'url handle', 'slug', 'الرابط', 'رابط المنتج'],
+  title: ['title', 'product name', 'name', 'اسم المنتج', 'الاسم', 'الصنف'],
+  price: ['variant price', 'regular price', 'price', 'سعر البيع', 'السعر', 'السعر العادي'],
+  stock: ['variant inventory qty', 'inventory qty', 'inventory quantity', 'stock', 'qty', 'quantity', 'الكمية', 'المخزون'],
+  barcode: ['variant barcode', 'barcode', 'الباركود'],
+};
+
+const skuKey = (s) => String(s ?? '').trim().toUpperCase().replace(/\s+/g, '');
+
+export function detectStoreColumns(headers) {
+  const norm = headers.map((h) => normText(h));
+  const out = {};
+  for (const [field, list] of Object.entries(STORE_SYN)) {
+    let hit = norm.findIndex((h) => list.includes(h));
+    if (hit < 0) hit = norm.findIndex((h) => list.some((w) => h === w || h.startsWith(w + ' ') || h.endsWith(' ' + w)));
+    if (hit < 0) hit = norm.findIndex((h) => list.some((w) => h.includes(w)));
+    if (hit >= 0) out[field] = hit;
+  }
+  return out;
+}
+
+// Build a lookup of the products already in the store, keyed by SKU and by barcode.
+export function storeIndex(table, cols) {
+  const bySku = new Map();
+  const byBarcode = new Map();
+  const data = table.rows.slice(table.headerRow + 1);
+  let usable = 0;
+  data.forEach((r, i) => {
+    if (!r || r.every((c) => String(c ?? '').trim() === '')) return;
+    const pick = (f) => (cols[f] === undefined ? '' : cleanText(r[cols[f]] ?? ''));
+    const sku = pick('sku');
+    const barcode = pick('barcode').replace(/\s/g, '');
+    const p = parseNumber(pick('price'));
+    const st = parseStock(pick('stock'), 0);
+    const rec = {
+      sku,
+      handle: pick('handle'),
+      title: pick('title'),
+      price: p.value,
+      stock: st.value,
+      barcode,
+      srcRow: table.headerRow + 2 + i,
+    };
+    if (!sku && !barcode) return;
+    usable++;
+    if (sku && !bySku.has(skuKey(sku))) bySku.set(skuKey(sku), rec);
+    if (barcode && !byBarcode.has(barcode)) byBarcode.set(barcode, rec);
+  });
+  return { bySku, byBarcode, usable, headerRow: table.headerRow, cols };
+}
+
+export function planUpdate(supplierTable, map, store, userOpts = {}) {
+  const o = { ...DEFAULT_OPTIONS, ...userOpts };
+  const ar = o.language === 'ar';
+  const maxChange = Number.isFinite(Number(o.maxChangePercent)) ? Number(o.maxChangePercent) : 50;
+  const get = (r, f) => (map[f] === undefined || map[f] === null || map[f] === '' ? '' : cleanText(r[map[f]] ?? ''));
+  const data = supplierTable.rows.slice(supplierTable.headerRow + 1);
+  const changes = [];
+  const held = [];
+  const same = [];
+  const seen = new Set();
+  let matched = 0;
+
+  data.forEach((r, i) => {
+    const srcRow = supplierTable.headerRow + 2 + i;
+    if (!r || r.every((c) => String(c ?? '').trim() === '')) return;
+    const title = get(r, 'title');
+    const sku = get(r, 'sku');
+    const barcode = get(r, 'barcode').replace(/\s/g, '');
+    const rec = (sku && store.bySku.get(skuKey(sku))) || (barcode && store.byBarcode.get(barcode));
+    const holds = [];
+    if (!sku && !barcode) holds.push(ar ? 'مفيش كود في صف المورد' : 'No SKU in the supplier row');
+    else if (!rec) holds.push(ar ? 'الكود ' + (sku || barcode) + ' مش موجود في ملف متجرك' : 'SKU ' + (sku || barcode) + ' is not in your store file');
+    if (rec && sku && seen.has(skuKey(sku))) holds.push(ar ? 'نفس الكود متكرر في ملف المورد' : 'Same SKU twice in the supplier file');
+    if (sku) seen.add(skuKey(sku));
+
+    const p = parseNumber(get(r, 'price'));
+    const c = parseNumber(get(r, 'cost'));
+    let newPrice = null;
+    const notes = [];
+    if (o.pricingMode === 'cost') {
+      if (c.value !== null && c.value > 0) newPrice = applyPricing(c.value, o);
+      else holds.push(ar ? 'وضع سعر الجملة والصف مفيهوش سعر جملة' : 'Cost mode, but this row has no cost');
+    } else if (p.value !== null && p.value > 0) {
+      newPrice = applyPricing(p.value, o);
+    } else if (c.value !== null && c.value > 0) {
+      newPrice = applyPricing(c.value, o);
+      notes.push(ar ? 'السعر محسوب من سعر الجملة + الهامش' : 'Price calculated from cost plus markup');
+    }
+    if (p.error) holds.push((ar ? 'السعر مش مفهوم: ' : 'Price not understood: ') + get(r, 'price'));
+    if (newPrice === null && !holds.length) holds.push(ar ? 'مفيش سعر مفهوم في الصف' : 'No readable price in the row');
+    if (newPrice !== null && newPrice <= 0) holds.push(ar ? 'السعر الناتج صفر أو سالب' : 'Resulting price is zero or negative');
+
+    const stockRaw = get(r, 'stock');
+    const stock = stockRaw === '' ? null : parseStock(stockRaw, o.inStockQty);
+
+    if (holds.length) { held.push({ srcRow, sku, title, holds, oldPrice: rec ? rec.price : null, newPrice }); return; }
+    matched++;
+
+    const oldPrice = rec.price;
+    const changePct = oldPrice && oldPrice > 0 ? ((newPrice - oldPrice) / oldPrice) * 100 : null;
+    if (changePct !== null && Math.abs(changePct) > maxChange) {
+      held.push({
+        srcRow, sku, title, oldPrice, newPrice,
+        holds: [(ar ? 'التغيير ' : 'Change of ') + Math.abs(changePct).toFixed(0) + (ar ? '% أكبر من الحد اللي حددته ' + maxChange + '%' : '% is over your limit of ' + maxChange + '%')],
+      });
+      return;
+    }
+    const priceChanged = newPrice !== null && (oldPrice === null || Math.abs(newPrice - oldPrice) >= 0.005);
+    const stockChanged = o.updateStock && stock && stock.value !== null && stock.value !== rec.stock;
+    const row = {
+      srcRow, sku: sku || rec.sku, title: title || rec.title, handle: rec.handle,
+      oldPrice, newPrice: priceChanged ? newPrice : oldPrice,
+      oldStock: rec.stock, newStock: stockChanged ? stock.value : rec.stock,
+      changePct, priceChanged, stockChanged, notes,
+    };
+    if (priceChanged || stockChanged) changes.push(row); else same.push(row);
+  });
+
+  const stats = {
+    supplierRows: data.filter((r) => r && !r.every((c) => String(c ?? '').trim() === '')).length,
+    matched, changed: changes.length, unchanged: same.length, held: held.length,
+  };
+  return { changes, held, same, stats, options: o };
+}
+
+const UPDATE_HEAD = (o, woo) => (woo
+  ? ['SKU', 'Regular price', ...(o.updateStock ? ['Stock'] : [])]
+  : ['Handle', 'Title', 'Variant SKU', 'Variant Price', ...(o.updateStock ? ['Variant Inventory Qty'] : [])]);
+
+export function toUpdateCSV(plan, platform = 'shopify') {
+  const o = plan.options;
+  const woo = platform === 'woo';
+  const out = [UPDATE_HEAD(o, woo)];
+  for (const r of plan.changes) {
+    const price = r.newPrice === null ? '' : Number(r.newPrice).toFixed(2);
+    const stock = o.updateStock ? [r.newStock ?? ''] : [];
+    out.push(woo ? [r.sku, price, ...stock] : [r.handle || slugify(r.title || r.sku), r.title, r.sku, price, ...stock]);
+  }
+  return toCSV(out);
+}
+
+export function toUpdateReport(plan, language = 'en') {
+  const ar = language === 'ar';
+  const out = [ar
+    ? ['صف المورد', 'الحالة', 'الكود', 'الاسم', 'السعر القديم', 'السعر الجديد', 'الفرق %', 'السبب']
+    : ['Supplier row', 'Status', 'SKU', 'Title', 'Old price', 'New price', 'Change %', 'Reason']];
+  const fmt = (v) => (v === null || v === undefined ? '' : Number(v).toFixed(2));
+  for (const r of plan.changes) {
+    out.push([r.srcRow, ar ? 'هيتحدّث' : 'WILL UPDATE', r.sku, r.title, fmt(r.oldPrice), fmt(r.newPrice),
+      r.changePct === null ? '' : r.changePct.toFixed(1), r.notes.join(' | ')]);
+  }
+  for (const r of plan.same) {
+    out.push([r.srcRow, ar ? 'مفيش تغيير' : 'NO CHANGE', r.sku, r.title, fmt(r.oldPrice), fmt(r.newPrice), '', '']);
+  }
+  for (const r of plan.held) {
+    out.push([r.srcRow, ar ? 'متوقف (مش في الملف)' : 'HELD (not in file)', r.sku, r.title, fmt(r.oldPrice), fmt(r.newPrice), '', r.holds.join(' | ')]);
+  }
+  return toCSV(out);
+}
