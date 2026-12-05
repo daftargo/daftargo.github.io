@@ -1,4 +1,4 @@
-import { FIELDS, readFile, parseCSV, detectHeaderRow, autoMap, convert, toShopifyCSV, toWooCSV, toReviewCSV, DEFAULT_OPTIONS,
+import { FIELDS, readFile, parseCSV, pdfRowsFromItems, detectHeaderRow, autoMap, convert, toShopifyCSV, toWooCSV, toReviewCSV, DEFAULT_OPTIONS,
   detectStoreColumns, storeIndex, planUpdate, toUpdateCSV, toUpdateReport } from './engine.js';
 import { T } from './i18n.js';
 
@@ -54,14 +54,59 @@ function renderTabs() {
 }
 
 // ---------- supplier file ----------
+// pdf.js is loaded on demand, only when a PDF is dropped
+const PDF_BASE = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+function pdfLib() {
+  if (!window.__dgPdf) {
+    window.__dgPdf = import(PDF_BASE + 'pdf.min.mjs').then((lib) => {
+      lib.GlobalWorkerOptions.workerSrc = PDF_BASE + 'pdf.worker.min.mjs';
+      return lib;
+    });
+  }
+  return window.__dgPdf;
+}
+async function pdfItems(bytes) {
+  const lib = await pdfLib();
+  const doc = await lib.getDocument({ data: new Uint8Array(bytes) }).promise;
+  const items = [];
+  const pages = Math.min(doc.numPages, 40);
+  for (let p = 1; p <= pages; p++) {
+    const page = await doc.getPage(p);
+    const tc = await page.getTextContent();
+    for (const it of tc.items) items.push({ s: it.str, x: it.transform[4], y: it.transform[5], w: it.width });
+    if (items.length > 60000) break;
+  }
+  return items;
+}
+const isPdfFile = (bytes, name) => /\.pdf$/i.test(name) ||
+  (bytes.byteLength > 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46);
+
+async function loadPdf(bytes, name) {
+  let items;
+  try { items = await pdfItems(bytes); } catch (e) { return showErr(t('e_pdf_lib')); }
+  const built = pdfRowsFromItems(items);
+  if (built.error === 'no_text') return showErr(t('e_pdf_notext'));
+  if (built.error === 'no_header') return showErr(t('e_pdf_nohead'));
+  st.file = { sheets: [{ name: 'PDF', rows: built.rows }], encoding: 'pdf' };
+  st.name = name; st.isPdf = true;
+  selectSheet('PDF');
+  $('#work').classList.remove('hidden');
+  $('#srcNote').textContent = t('pdf_warn');
+  $('#s2').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 async function loadBytes(bytes, name) {
   showErr('');
+  $('#srcNote').textContent = '';
+  st.isPdf = false;
+  if (isPdfFile(bytes, name)) return loadPdf(bytes, name);
   if (!window.XLSX) return showErr(t('e_lib'));
   if (bytes.byteLength > 20 * 1024 * 1024) return showErr(t('e_big'));
   try {
     const f = readFile(window.XLSX, new Uint8Array(bytes), name);
     if (!f.sheets.length) return showErr(t('e_none'));
-    st.file = f; st.name = name;
+    st.file = f; st.name = name; st.isPdf = false;
+    $('#srcNote').textContent = '';
     let best = null;
     for (const s of f.sheets) {
       const h = detectHeaderRow(s.rows); const m = autoMap(s.rows[h] || []);
