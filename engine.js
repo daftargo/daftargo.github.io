@@ -699,3 +699,84 @@ export function toUpdateReport(plan, language = 'en') {
   }
   return toCSV(out);
 }
+
+// ---------- PDF input ----------
+// pdf.js gives text runs with x/y/width, not a table. We rebuild the grid from the header
+// row's column spans. If the header cannot be found the caller asks the user to pick it;
+// nothing is invented, and a PDF with no text layer is reported as such.
+function pdfJoin(items) {
+  const sorted = [...items].sort((a, b) => a.x - b.x);
+  let out = '';
+  let end = null;
+  for (const it of sorted) {
+    if (end !== null && it.x - end > 1.5) out += ' ';
+    out += it.s;
+    end = it.x + it.w;
+  }
+  return cleanText(out);
+}
+
+function pdfCells(items) {
+  const sorted = [...items].sort((a, b) => a.x - b.x);
+  const cells = [];
+  for (const it of sorted) {
+    const cur = cells[cells.length - 1];
+    if (cur && it.x - cur.end <= 3.5) { cur.items.push(it); cur.end = Math.max(cur.end, it.x + it.w); }
+    else cells.push({ items: [it], start: it.x, end: it.x + it.w });
+  }
+  return cells.map((c) => ({ start: c.start, end: c.end, text: pdfJoin(c.items) }));
+}
+
+export function pdfRowsFromItems(items) {
+  const clean = (items || [])
+    .filter((i) => i && String(i.s ?? i.str ?? '').trim() !== '')
+    .map((i) => ({ s: String(i.s ?? i.str), x: Number(i.x ?? 0), y: Number(i.y ?? 0), w: Number(i.w ?? i.width ?? 0) }));
+  if (!clean.length) return { error: 'no_text', rows: [] };
+
+  const lines = [];
+  for (const it of [...clean].sort((a, b) => b.y - a.y || a.x - b.x)) {
+    const line = lines[lines.length - 1];
+    if (line && Math.abs(line.y - it.y) <= 2.5) line.items.push(it);
+    else lines.push({ y: it.y, items: [it] });
+  }
+
+  // the header line is the first line whose words map to at least two known fields
+  let head = -1;
+  let bestScore = 0;
+  lines.forEach((line, i) => {
+    const texts = pdfCells(line.items).map((c) => c.text);
+    const score = Object.keys(autoMap(texts)).length;
+    if (score >= 2 && score > bestScore) { bestScore = score; head = i; }
+  });
+  if (head < 0) return { error: 'no_header', rows: [] };
+
+  const anchors = pdfCells(lines[head].items);
+  const headTexts = anchors.map((a) => a.text);
+  const rows = [headTexts];
+  const columnOf = (it) => {
+    const center = it.x + it.w / 2;
+    let inside = -1;
+    anchors.forEach((a, i) => { if (center >= a.start - 2 && center <= a.end + 2) inside = i; });
+    if (inside >= 0) return inside;
+    let best = 0;
+    let bestDist = Infinity;
+    anchors.forEach((a, i) => {
+      const d = center < a.start ? a.start - center : center > a.end ? center - a.end : 0;
+      if (d < bestDist) { bestDist = d; best = i; }
+    });
+    return best;
+  };
+
+  for (let i = head + 1; i < lines.length; i++) {
+    const line = lines[i];
+    const buckets = anchors.map(() => []);
+    for (const it of line.items) buckets[columnOf(it)].push(it);
+    const cells = buckets.map((b) => (b.length ? pdfJoin(b) : ''));
+    // a repeated header (later pages) is not a data row
+    const sameAsHead = cells.filter((c, k) => c && c === headTexts[k]).length >= Math.max(2, Math.ceil(headTexts.length * 0.6));
+    if (sameAsHead) continue;
+    if (cells.every((c) => !c)) continue;
+    rows.push(cells);
+  }
+  return { rows, headerRow: 0, pdf: true, columns: headTexts.length };
+}
