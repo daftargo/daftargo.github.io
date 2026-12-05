@@ -186,3 +186,21 @@ Object.assign(T.en, {
     ['Is this an official Shopify product?', 'No. DaftarGo is an independent tool, not affiliated with Shopify.'],
   ],
 });
+
+// ---------- PDF input ----------
+Object.assign(T.ar, {
+  drop2: '‏.xlsx ‏.xls ‏.csv ‏.pdf — لحد 20 ميجا',
+  p5: 'بيقرا PDF',
+  pdf_warn: 'المصدر PDF: اتأكد إن الأعمدة اتفهمت صح تحت قبل التحميل. لو عمود غلط، غيّره بنفسك.',
+  e_pdf_lib: 'مكتبة قراءة PDF مش اتحمّلت. اتأكد من الإنترنت وحدّث الصفحة، أو حوّل الملف لـExcel.',
+  e_pdf_notext: 'الـPDF ده صور مش نص، فمفيش حاجة تتقرا. اطلب من المورد نسخة Excel أو PDF فيه نص.',
+  e_pdf_nohead: 'مقدرتش ألاقي صف عناوين الأعمدة في الـPDF. جرّب تغيّر «صف العناوين» أو ارفع ملف Excel.',
+});
+Object.assign(T.en, {
+  drop2: '.xlsx .xls .csv .pdf, up to 20 MB',
+  p5: 'Reads PDF',
+  pdf_warn: 'PDF source: check the column mapping below before you download. If a column is wrong, change it yourself.',
+  e_pdf_lib: 'The PDF reader did not load. Check your connection and reload, or convert the file to Excel.',
+  e_pdf_notext: 'This PDF is images, not text, so there is nothing to read. Ask your supplier for an Excel file or a text PDF.',
+  e_pdf_nohead: 'Could not find a header row in this PDF. Try changing "Header row", or upload an Excel file instead.',
+});
