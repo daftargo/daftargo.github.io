@@ -61,3 +61,16 @@ footer{margin:60px 0 30px;color:var(--ink2);font-size:14px;text-align:center}
 .dl{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 [dir=rtl] .hero,[dir=rtl] footer{text-align:center}
 @media(max-width:640px){nav a.hide-s{display:none}.hero{padding-top:36px}}
+
+/* mode switch, saved-layout note, held-reason summary */
+.modes { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; }
+.modes .mode { flex:1 1 220px; padding:12px 14px; border:1px solid var(--line, #dcd7cc); background:#fff; border-radius:12px;
+  font:inherit; font-size:15px; cursor:pointer; color:inherit; text-align:center; }
+.modes .mode.on { border-color:#1f6f4a; box-shadow:0 0 0 2px rgba(31,111,74,.14); background:#f2f8f4; font-weight:600; }
+.subcard { margin-top:14px; padding:16px; border:1px dashed var(--line, #dcd7cc); border-radius:14px; background:#fbfaf7; }
+.subcard h3 { margin:0 0 6px; font-size:17px; }
+.drop.small { padding:16px; }
+.mini { background:none; border:0; color:#1f6f4a; font:inherit; font-size:13px; cursor:pointer; text-decoration:underline; padding:0 4px; }
+.reasons { grid-column:1/-1; display:flex; gap:6px; flex-wrap:wrap; align-items:center; font-size:13px; color:#6b6459; }
+.reasons .tag { font-weight:500; }
+.tag.ok { background:#e7f4ec; color:#1f6f4a; }
